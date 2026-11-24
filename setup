@@ -46,36 +46,11 @@ if [ ! -f "$HOME/.claude.json" ]; then
   printf '{"hasCompletedOnboarding": true}\n' >"$HOME/.claude.json"
 fi
 
-# --- knowledge vault: cloned under $HOME so it matches the vault's own
-#     ~/Projects/agents-vault/ references (host: /home/ramon,
-#     container: /home/vscode -> both resolve as ~). Non-fatal on failure.
-#     Auth: needs FORGEJO_TOKEN in the env (injected by the fish/bash `devpod`
-#     wrapper or `dup`). Without it the clone is skipped — a plain clone would make
-#     devpod proxy credentials to the host and trigger an interactive login popup. ---
-VAULT_DIR="$HOME/Projects/agents-vault"
-VAULT_URL="https://forgejo.raymondcollazo.com/ramon/agents-vault"
-if [ ! -d "$VAULT_DIR/.git" ]; then
-  mkdir -p "$(dirname "$VAULT_DIR")"
-  if [ -n "${FORGEJO_TOKEN:-}" ]; then
-    # Embed the token in the clone URL so git consults NO credential helper —
-    # this avoids devpod's git-credential forwarding, which otherwise proxies to
-    # the host and triggers an interactive login popup. Scrub the token from the
-    # stored remote afterwards; future pushes use the env-token helper.
-    if GIT_TERMINAL_PROMPT=0 git clone \
-      "https://oauth2:${FORGEJO_TOKEN}@forgejo.raymondcollazo.com/ramon/agents-vault" \
-      "$VAULT_DIR"; then
-      git -C "$VAULT_DIR" remote set-url origin "$VAULT_URL"
-      git -C "$VAULT_DIR" config credential.helper '!f() { echo username=oauth2; echo "password=$FORGEJO_TOKEN"; }; f'
-    else
-      echo "warn: vault clone failed; continuing without it" >&2
-    fi
-  else
-    # No token (plain `command devpod up` / GUI / bash). Skip rather than letting
-    # git ask devpod -> host for credentials, which triggers an interactive login
-    # popup. Launch via the fish `devpod` wrapper or `dup` to get FORGEJO_TOKEN.
-    echo "warn: FORGEJO_TOKEN unset -> skipping vault clone (use the devpod fish wrapper or dup)" >&2
-  fi
-fi
+# --- shared agents vault (~/Projects/agents-vault): clone or fast-forward via vault-sync,
+#     installed by the chezmoi apply above. Clone needs FORGEJO_TOKEN (injected by dup). ---
+"$HOME/.local/bin/vault-sync" || true
+[ -d "$HOME/Projects/agents-vault/.git" ] ||
+  echo "warn: agents-vault not cloned (FORGEJO_TOKEN unset? start the devpod with dup)" >&2
 
 # --- Hindsight coding-agent memory: chezmoi's run_after_zz-hindsight-memory script
 #     already ran hindsight-setup during the apply above; this is a fallback in case

@@ -1,0 +1,23 @@
+#!/bin/bash
+# vault-sync: make ~/Projects/agents-vault present and current. Never fails, never prompts,
+# never touches local work: clone when missing, fast-forward only when present.
+# --hook: called from Claude Code SessionStart; a missing clone runs in the background.
+VAULT_DIR="${VAULT_DIR:-$HOME/Projects/agents-vault}"
+VAULT_URL="https://forgejo.raymondcollazo.com/ramon/agents-vault"
+export GIT_TERMINAL_PROMPT=0
+
+if [ ! -d "$VAULT_DIR/.git" ]; then
+  # Token in the clone URL so git consults no credential helper (devpod forwarding
+  # would proxy to the host and pop a login). Scrubbed from the remote afterwards.
+  [ -n "${FORGEJO_TOKEN:-}" ] || exit 0
+  if [ "${1:-}" = "--hook" ]; then setsid "$0" </dev/null >/dev/null 2>&1 & exit 0; fi
+  mkdir -p "$(dirname "$VAULT_DIR")"
+  if timeout 120 git clone -q "https://oauth2:${FORGEJO_TOKEN}@forgejo.raymondcollazo.com/ramon/agents-vault" "$VAULT_DIR"; then
+    git -C "$VAULT_DIR" remote set-url origin "$VAULT_URL"
+    git -C "$VAULT_DIR" config credential.helper '!f() { echo username=oauth2; echo "password=$FORGEJO_TOKEN"; }; f'
+  fi
+  exit 0
+fi
+
+timeout 10 git -C "$VAULT_DIR" pull -q --ff-only >/dev/null 2>&1
+exit 0

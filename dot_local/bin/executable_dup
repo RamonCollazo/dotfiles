@@ -6,6 +6,12 @@
 set -euo pipefail
 SECRETS="${DEVPOD_SECRETS:-$HOME/.config/devpod/secrets.env}"
 [ -f "$SECRETS" ] || { echo "error: secrets file not found: $SECRETS" >&2; exit 1; }
-exec devpod up "$@" \
+devpod up "$@" \
   --dotfiles-script-env-file "$SECRETS" \
   --workspace-env-file "$SECRETS"
+
+# Dotfiles only install at container creation. Refresh files (not scripts) and the
+# agents vault on every start so existing devpods never drift.
+ws="$(basename "${1%/}" .git)"
+devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"; chezmoi update --exclude=scripts --force >/dev/null 2>&1; vault-sync' ||
+  echo "warn: post-up refresh of $ws failed; run it again with: dup $1" >&2

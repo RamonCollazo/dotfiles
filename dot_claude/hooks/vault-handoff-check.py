@@ -25,7 +25,7 @@ from datetime import datetime
 HOME = os.path.expanduser("~")
 VAULT_INBOX = os.path.join(HOME, "Projects", "agents-vault", "inbox")
 WATCHED = [os.path.join(HOME, "Projects"), os.path.join(HOME, "Claude"), "/workspaces"]
-EXCLUDED_DIR_PARTS = ("agents-vault", "claude-obsidian", "vault-obsidian")
+EXCLUDED_DIR_PARTS = ("agents-vault", "vault-obsidian")
 CLOCK_SLACK = 120
 
 

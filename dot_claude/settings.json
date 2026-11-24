@@ -3,7 +3,6 @@
   "env": {
     "HINDSIGHT_CLAUDE_BIN": "hindsight-survey-claude"
   },
-  "includeCoAuthoredBy": false,
   "enabledPlugins": {
     "document-skills@anthropic-agent-skills": true,
     "firecrawl@claude-plugins-official": false,

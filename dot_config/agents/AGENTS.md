@@ -25,7 +25,6 @@ Claude Code loads this through `~/.claude/CLAUDE.md`; Codex through `~/.codex/AG
 ## Working with Ramon
 
 - Merge a pull request only when Ramon explicitly says merge in that conversation. Always squash.
-- No Claude, Codex or AI authorship trailers on commits. Authorship stays with Ramon.
 - No em dashes or en dashes in anything written (en dash only for numeric ranges).
 - Drive changes yourself. Hand Ramon, or ask first, only for destructive steps (deleting data,
   discarding changes, force operations) and shared-state steps (merging, pushing to a public repo,

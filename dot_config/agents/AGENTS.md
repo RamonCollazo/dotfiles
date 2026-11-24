@@ -12,27 +12,59 @@ Claude Code loads this through `~/.claude/CLAUDE.md`; Codex through `~/.codex/AG
   `projects/`) before re-researching.
 - Project state that must stay private lives in `~/Projects/agents-vault/projects/<project>/CONTEXT.md`.
   Never copy it into a repo, a PR or a commit message.
-- When meaningful work is done, write a handoff to `~/Projects/agents-vault/inbox/YYYY-MM-DD-<slug>.md`,
-  then `git pull --rebase`, commit and push the vault. An unpushed handoff never reaches other agents.
+- After infra changes, deploys, non-trivial fixes, decisions or newly found gotchas, write a handoff to
+  `~/Projects/agents-vault/inbox/YYYY-MM-DD-<slug>.md` (fields: `meta/project-agent-CLAUDE.md`), then
+  `git pull --rebase`, commit and push the vault. An unpushed handoff never reaches other agents.
+
+## Where things may go
+
+- Public on GitHub: `RamonCollazo/kube-homelab`, `RamonCollazo/dotfiles`. No personal data,
+  secret values or vault content in them, their PRs or commit messages.
+- Private on Forgejo: `ramon/agents-vault`, `ramon/lifeos-user`.
 
 ## Working with Ramon
 
 - Merge a pull request only when Ramon explicitly says merge in that conversation. Always squash.
 - No Claude, Codex or AI authorship trailers on commits. Authorship stays with Ramon.
 - No em dashes or en dashes in anything written (en dash only for numeric ranges).
-- Drive changes yourself; hand Ramon only destructive or shared-state steps.
+- Drive changes yourself. Hand Ramon, or ask first, only for destructive steps (deleting data,
+  discarding changes, force operations) and shared-state steps (merging, pushing to a public repo,
+  changing another agent's files or jobs).
+- Config files and manifests (YAML, JSON, TOML) get zero comments by default. Keep a comment only
+  for a genuine non-obvious constraint; rationale goes in the commit message or a vault handoff.
+
+## Dotfiles (chezmoi)
+
+- Everything chezmoi manages changes through chezmoi: `chezmoi edit`/`add`/`re-add`/`apply`/`update`,
+  and `chezmoi git -- <args>` for git. Do not edit or commit a separate clone of the repo.
+- Files chezmoi ignores (`setup`, `install.sh`) are edited in `$(chezmoi source-path)` directly;
+  git still goes through `chezmoi git`.
+- Commit on `main` and push (`chezmoi git -- push origin main`). No branches or PRs for dotfiles.
+- On a host with LifeOS, chezmoi deliberately skips `~/.claude/`; LifeOS owns it there. Change the
+  devpod copy in `dot_claude/` and copy it to the host by hand when it must match.
 
 ## Devpods
 
-- Repos are at `/workspaces/<repo>`. mise tools are project-level and non-interactive shells do not
-  activate mise: `cd /workspaces/<repo> && export PATH="$HOME/.local/share/mise/shims:$PATH"` first.
-- Check `gh auth status` before GitHub work. Never synthesize a token from `git credential fill`.
+- Repos are at `/workspaces/<repo>`; open agents there. `~/Claude/*` is session scratch: never put
+  project code in it.
+- From the host, start a devpod with `dup <repo>`, not `devpod up`: `dup` injects the tokens and
+  refreshes dotfiles and the vault.
+- mise tools are project-level and non-interactive shells do not activate mise:
+  `cd /workspaces/<repo> && export PATH="$HOME/.local/share/mise/shims:$PATH"` first.
+- Never synthesize a GitHub token from `git credential fill`.
+
+## Hermes
+
+- Hermes (the companion agent on the host) owns nightly vault wiki upkeep and the `lifeos-user`
+  backup; do not duplicate them. Reach it with `hermes -z "<message>"` (from the host).
+- Writes to its protected files (e.g. `AGENTS.md`) wait for Ramon's approval; do not wait on them,
+  make that change yourself or report it.
 
 ## kube-homelab
 
 - Kubeconfigs: `~/.kube/staging.yaml`, `~/.kube/racknerd.yaml`. Set `KUBECONFIG` per cluster.
-- The main checkout at `/workspaces/kube-homelab` lags `origin/main` and may hold staged work:
-  never commit there. Use a worktree:
+- The main checkout at `/workspaces/kube-homelab` may lag `origin/main` or hold someone's staged
+  work: never commit there. Use a worktree:
   `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, then
   `mise trust .claude/worktrees/<name>/mise.toml`.
 - The prek git hooks carry a host path that does not exist in the devpod: commit with

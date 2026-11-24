@@ -23,9 +23,9 @@ import sys
 from datetime import datetime
 
 HOME = os.path.expanduser("~")
-VAULT_INBOX = os.path.join(HOME, "Projects", "claude-obsidian", "inbox")
+VAULT_INBOX = os.path.join(HOME, "Projects", "agents-vault", "inbox")
 WATCHED = [os.path.join(HOME, "Projects"), os.path.join(HOME, "Claude"), "/workspaces"]
-EXCLUDED_DIR_PARTS = ("claude-obsidian", "vault-obsidian")
+EXCLUDED_DIR_PARTS = ("agents-vault", "claude-obsidian", "vault-obsidian")
 CLOCK_SLACK = 120
 
 
@@ -120,7 +120,7 @@ def main() -> None:
             "Before stopping, apply the Project Agent protocol: if this session "
             "did meaningful work (built, configured, fixed, decided, or learned "
             "something) and no vault inbox handoff covers it yet, write one to "
-            "~/Projects/claude-obsidian/inbox/<YYYY-MM-DD>-<slug>.md, then commit "
+            "~/Projects/agents-vault/inbox/<YYYY-MM-DD>-<slug>.md, then commit "
             "and push the vault if working in a devpod. If nothing worth "
             "documenting happened, say so in one line and stop."
         ),

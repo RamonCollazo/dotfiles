@@ -2,20 +2,20 @@
 
 ## Knowledge system: vault is the source of truth
 
-The Obsidian vault at `~/Projects/claude-obsidian/` is the single source of truth for
-durable knowledge: gotchas, decisions, lessons, tool notes, project state.
+The agents vault at `~/Projects/agents-vault/` (Forgejo `ramon/agents-vault`) is the single
+source of truth for durable knowledge, shared by Claude Code, Hermes, Codex and devpods on
+every machine. Read its `AGENTS.md` before changing shared setup. `claude-obsidian` is archived.
 
 - **Documentation is part of done.** When meaningful work completes, write an inbox
-  handoff to `~/Projects/claude-obsidian/inbox/` per the Project Agent protocol
+  handoff to `~/Projects/agents-vault/inbox/` per the Project Agent protocol
   (see the project CLAUDE.md symlink). Do this unprompted; do not wait to be asked.
 - Built-in Claude memory is for **behavioral preferences and ephemeral state only**
   (how to act in a repo, what to skip). Never store lessons, gotchas, architecture,
   or project status in memory; that content goes to the vault inbox instead.
 - Before starting work on a known tool or project, check the vault
-  (`tools/`, `projects/`, `lessons/`, `patterns/`) before re-researching.
-- **In a devpod**, the vault is a fresh clone: after writing an inbox handoff,
-  `git add`/`commit`/`push` the vault (auth is automatic via `FORGEJO_TOKEN`), or the
-  handoff dies with the container.
+  (`decisions/`, `wiki/`, `tools/`, `projects/`) before re-researching.
+- After writing to the vault, `git pull --rebase`, `commit` and `push` it, on the host as
+  well as in a devpod. An unpushed handoff never reaches the other machines or agents.
 
 ## Harness design rule (Bitter Lesson)
 
@@ -23,7 +23,7 @@ durable knowledge: gotchas, decisions, lessons, tool notes, project state.
   prefer context over instruction, verification over prescription; never encode what
   the model can infer. Scaffolding must name the model weakness it compensates for.
 - Every harness constraint is tracked in the scaffold ledger at
-  `~/Projects/claude-obsidian/meta/scaffold-ledger.md`. New scaffolds get an entry
+  `~/Projects/agents-vault/meta/scaffold-ledger.md`. New scaffolds get an entry
   (weakness + removal test). When the default model changes, review the ledger and
   delete what the new model no longer needs; deletion is the default trajectory.
 
@@ -32,6 +32,15 @@ durable knowledge: gotchas, decisions, lessons, tool notes, project state.
 - Project work happens in devpods (repo mounted at `/workspaces/<repo>`); on the host,
   repos live flat under `~/Projects/`. Never write project code into `~/Claude/*`
   session directories; those are session scratch only.
+
+## Learning resources
+
+- DataCamp resources are saved to `~/Nextcloud/DataCamp/`, never left in `~/Downloads`.
+  Layout: `Courses/<Course title>/` holds `Slides/Chapter N - <chapter title>.pdf`,
+  `Datasets/` (original filenames), `<Course> Glossary.pdf`, `<Course> Certificate.pdf`,
+  and `Notes/`; `Projects/<Project name>/` holds the unzipped DataLab workspace with the
+  notebook renamed `<Project>.ipynb`. When a course or project is finished, file its
+  resources there. How to fetch each kind: the vault's `tools/` note on DataCamp.
 
 ## Writing style
 

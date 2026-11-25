@@ -15,3 +15,15 @@ devpod up "$@" \
 ws="$(basename "${1%/}" .git)"
 devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"; chezmoi update --exclude=scripts --force >/dev/null 2>&1; vault-sync' ||
   echo "warn: post-up refresh of $ws failed; run it again with: dup $1" >&2
+
+# herdr: start the devpod's headless server (saved machines never start one) and save
+# the devpod as a herdr machine on the host, so host agents can reach its panes with
+# `herdr --machine <ws> ...`.
+devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+command -v herdr >/dev/null || mise install >/dev/null 2>&1
+herdr status server --json 2>/dev/null | grep -q "\"running\":true" || setsid -f herdr server </dev/null >/dev/null 2>&1' ||
+  echo "warn: herdr server not started in $ws" >&2
+if command -v herdr >/dev/null && ! herdr machine list | cut -f2 | grep -qx "$ws"; then
+  herdr machine add "$ws.devpod" --label "$ws" </dev/null ||
+    echo "warn: could not save $ws as a herdr machine; run: herdr machine add $ws.devpod --label $ws" >&2
+fi

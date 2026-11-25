@@ -13,6 +13,9 @@ tmux = "latest"
 fd = "latest"
 ripgrep = "latest"
 lazygit = "latest"
+{{- if stat "/workspaces" }}
+herdr = "latest"
+{{- end }}
 # Codex: the full release package (bin/ + codex-resources/), not the bare binary the
 # registry's aqua backend installs, which fails with "no complete local package".
 # x86_64 only as written. "latest" resolves on `mise upgrade`.
@@ -28,7 +31,7 @@ raw = true
 
 [tasks."hermes:bootstrap"]
 description = "Prepare the pinned Hermes source runtime through Hermes PM"
-dir = "{{env.HOME}}/.local/share/hermes-agent"
+dir = "{{ "{{" }}env.HOME}}/.local/share/hermes-agent"
 run = 'python3 "$HOME/.local/share/hermes-mise/bootstrap.py"'
 
 [tasks."hermes:check"]

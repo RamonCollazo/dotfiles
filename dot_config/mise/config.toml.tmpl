@@ -13,9 +13,7 @@ tmux = "latest"
 fd = "latest"
 ripgrep = "latest"
 lazygit = "latest"
-{{- if stat "/workspaces" }}
 herdr = "latest"
-{{- end }}
 # Codex: the full release package (bin/ + codex-resources/), not the bare binary the
 # registry's aqua backend installs, which fails with "no complete local package".
 # x86_64 only as written. "latest" resolves on `mise upgrade`.

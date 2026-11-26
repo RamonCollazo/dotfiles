@@ -27,11 +27,22 @@ fi
 
 # Prompt-time injection: reflect is an LLM call that takes ~20s on this server and
 # hits the plugin's 20s timeout, so nothing gets injected. recall is retrieval only.
+# One bank for every agent: the shared life bank "ramon", never coding-agent::<repo>.
+# The plugin must not reconfigure it, seed git history, survey repos or seed repo pages
+# into it; sessions are tagged with their repo instead.
 if [ -f "$config" ]; then
   "$mise_bin" x node -- node -e '
     const fs = require("fs"), f = process.argv[1];
     const c = JSON.parse(fs.readFileSync(f, "utf8"));
-    Object.assign(c, { autoInject: "recall", injectTimeoutMs: 10000 });
+    const off = ["Component map", "Core concepts", "Conventions and patterns",
+      "Key decisions and rationale", "Initiatives and enhancements"];
+    Object.assign(c, {
+      autoInject: "recall", injectTimeoutMs: 10000,
+      bankId: "ramon", dynamicBankId: false, manageBankConfig: false,
+      autoSeed: false, codebaseSurvey: false,
+      pages: Object.fromEntries(off.map((p) => [p, false])),
+      retainTags: ["project:{gitProject}"],
+    });
     fs.writeFileSync(f, JSON.stringify(c, null, 2) + "\n", { mode: 0o600 });
   ' "$config"
 fi

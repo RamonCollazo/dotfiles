@@ -3,12 +3,16 @@
 # Avoids failures where gpg/keyboxd is broken or unavailable (some hosts, containers).
 node.gpg_verify = false
 
+[env]
+AGY_CLI_DISABLE_AUTO_UPDATE = "true"
+
 [tools]
 chezmoi = "latest"
 neovim = "latest"
 node = "latest"
 python = "latest"
 claude = "latest"
+antigravity-cli = "latest"
 tmux = "latest"
 fd = "latest"
 ripgrep = "latest"

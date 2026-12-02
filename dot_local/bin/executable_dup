@@ -2,13 +2,23 @@
 # dup <repo-or-path> [extra devpod up flags]
 # Wraps `devpod up` and injects the secrets file into both the dotfiles install
 # script (FORGEJO_TOKEN for the vault clone) and the workspace env
-# (CLAUDE_CODE_OAUTH_TOKEN for interactive claude).
+# (CLAUDE_CODE_OAUTH_TOKEN for interactive claude). The workspace env also gets
+# GH_TOKEN, read fresh from the host's gh login on every start so it never goes stale.
 set -euo pipefail
 SECRETS="${DEVPOD_SECRETS:-$HOME/.config/devpod/secrets.env}"
 [ -f "$SECRETS" ] || { echo "error: secrets file not found: $SECRETS" >&2; exit 1; }
+WS_ENV="$(mktemp)"
+trap 'rm -f "$WS_ENV"' EXIT
+{ cat "$SECRETS"; echo; } >"$WS_ENV"
+if gh_token="$(gh auth token -h github.com 2>/dev/null)" && [ -n "$gh_token" ]; then
+  printf 'GH_TOKEN=%s\n' "$gh_token" >>"$WS_ENV"
+else
+  echo "warn: host gh is not logged in; the devpod gets no GH_TOKEN (run: gh auth login)" >&2
+fi
+unset gh_token
 devpod up "$@" \
   --dotfiles-script-env-file "$SECRETS" \
-  --workspace-env-file "$SECRETS"
+  --workspace-env-file "$WS_ENV"
 
 # Dotfiles only install at container creation. Refresh files (not scripts) and the
 # agents vault on every start so existing devpods never drift. hindsight-setup is

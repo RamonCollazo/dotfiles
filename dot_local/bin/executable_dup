@@ -11,9 +11,10 @@ devpod up "$@" \
   --workspace-env-file "$SECRETS"
 
 # Dotfiles only install at container creation. Refresh files (not scripts) and the
-# agents vault on every start so existing devpods never drift.
+# agents vault on every start so existing devpods never drift. hindsight-setup is
+# re-run here because its run_after script is excluded with the other scripts.
 ws="$(basename "${1%/}" .git)"
-devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"; chezmoi update --exclude=scripts --force >/dev/null 2>&1; vault-sync' ||
+devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"; chezmoi update --exclude=scripts --force >/dev/null 2>&1; hindsight-setup --if-missing >/dev/null 2>&1; vault-sync' ||
   echo "warn: post-up refresh of $ws failed; run it again with: dup $1" >&2
 
 # herdr: start the devpod's headless server (saved machines never start one) and save

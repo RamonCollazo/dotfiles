@@ -1,0 +1,6 @@
+[".claude/skills/impeccable"]
+type = "archive"
+url = "https://github.com/pbakaus/impeccable/archive/refs/tags/skill-v4.9.1.tar.gz"
+exact = true
+stripComponents = 4
+include = ["*/.agent", "*/.agent/skills", "*/.agent/skills/impeccable", "*/.agent/skills/impeccable/**"]

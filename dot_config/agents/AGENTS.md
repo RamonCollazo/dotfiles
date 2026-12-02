@@ -54,8 +54,12 @@ Claude Code loads this through `~/.claude/CLAUDE.md`; Codex through `~/.codex/AG
 
 ## Hermes
 
-- Hermes (the companion agent on the host) owns nightly vault wiki upkeep and the `lifeos-user`
-  backup; do not duplicate them. Reach it with `hermes -z "<message>"` (from the host).
+- Hermes (the companion agent) runs on the staging cluster (namespace `hermes-ramon`) and owns
+  nightly vault wiki upkeep; do not duplicate it. Reach it through Mattermost; `hermes` on the host
+  no longer reaches it. A one-off from the host: `kubectl exec -n hermes-ramon hermes-ramon-0 -c hermes
+  -- /opt/hermes/.venv/bin/hermes chat --oneshot -Q -q "<message>"`.
+- The `lifeos-user` backup is the host systemd timer `lifeos-user-backup.timer`; failures post to
+  Mattermost.
 - Writes to its protected files (e.g. `AGENTS.md`) wait for Ramon's approval; do not wait on them,
   make that change yourself or report it.
 

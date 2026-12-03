@@ -35,6 +35,24 @@ if ! grep -q "mise activate" "$HOME/.bashrc" 2>/dev/null; then
   } >>"$HOME/.bashrc"
 fi
 
+# --- TERM fallback: containers ship no terminfo for host terminals such as alacritty,
+#     so an unknown TERM drops to the first type the container recognizes.
+#     Known values (tmux-256color inside tmux) stay untouched. ---
+if ! grep -q "TERM fallback" "$HOME/.bashrc" 2>/dev/null; then
+  cat >>"$HOME/.bashrc" <<'EOF'
+
+# TERM fallback (added by dotfiles setup)
+if ! infocmp "$TERM" >/dev/null 2>&1; then
+  for t in xterm-256color xterm vt100; do
+    if infocmp "$t" >/dev/null 2>&1; then
+      export TERM="$t"
+      break
+    fi
+  done
+fi
+EOF
+fi
+
 # --- Claude Code: seed first-run onboarding state ---
 #     ~/.claude.json is mutable state, NOT a chezmoi-managed dotfile (templating it
 #     fights the tool). A fresh devpod has none, so Claude Code runs first-run

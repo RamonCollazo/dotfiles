@@ -65,10 +65,11 @@ Claude Code loads this through `~/.claude/CLAUDE.md`; Codex through `~/.codex/AG
 
 ## kube-homelab
 
-- Kubeconfigs: staging is `~/.kube/staging.yaml` in a devpod (`mise run kubeconfig`) and
-  `~/.kube/homelab-staging.yaml` on the host; OCI is `~/.kube/homelab-oci.yaml`
-  (`omnictl kubeconfig -c homelab-oci ~/.kube/homelab-oci.yaml`). Set `KUBECONFIG` per cluster.
-  Both use Omni OIDC; on the host run kubectl via `mise x kubelogin kubectl -- kubectl`.
+- Kubeconfigs, devpod: `mise run kubeconfig` writes `~/.kube/staging.yaml` and `~/.kube/oci.yaml`
+  (Omni service account) and merges them into `~/.kube/config` with contexts `staging` and `oci`.
+- Kubeconfigs, host: `~/.kube/homelab-staging.yaml` and `~/.kube/homelab-oci.yaml`
+  (`omnictl kubeconfig -c homelab-oci ~/.kube/homelab-oci.yaml`), Omni OIDC, so run kubectl via
+  `mise x kubelogin kubectl -- kubectl`. Set `KUBECONFIG` or `--context` per cluster.
 - The main checkout at `/workspaces/kube-homelab` may lag `origin/main` or hold someone's staged
   work: never commit there. Use a worktree:
   `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, then

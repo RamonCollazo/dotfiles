@@ -6,7 +6,10 @@ CONTEXT.md
 # LifeOS owns ~/.claude wherever it is installed; the Claude config in these
 # dotfiles (settings.json, CLAUDE.md, agents, hooks) is for devpods. Without this,
 # `chezmoi apply`/`update` would overwrite LifeOS's settings, hooks and gates.
+# LifeOS also renders ~/.codex/AGENTS.md there (LIFEOS/CODEX/Mount.ts); a symlink
+# in its place would make that render overwrite ~/.config/agents/AGENTS.md.
 {{- if stat (joinPath .chezmoi.homeDir ".claude/LIFEOS") }}
 .claude
 .claude/**
+.codex/AGENTS.md
 {{- end }}

@@ -75,3 +75,8 @@ fi
 #     it failed there. Needs HINDSIGHT_API_TOKEN (injected like FORGEJO_TOKEN). ---
 "$HOME/.local/bin/hindsight-setup" --if-missing ||
   echo "warn: hindsight-setup failed; continuing" >&2
+
+# --- LifeOS: the release pinned to the host's version, USER cloned read-only, Claude Code
+#     and Codex wired (see dot_local/bin/lifeos-devpod). Needs FORGEJO_TOKEN. ---
+"$HOME/.local/bin/lifeos-devpod" ||
+  echo "warn: lifeos-devpod failed; continuing" >&2

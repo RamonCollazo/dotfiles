@@ -1,0 +1,67 @@
+#!/bin/bash
+# lifeos-devpod
+# Installs LifeOS in a devpod, the way it runs on the host: the public release pinned
+# to the host's version, the private lifeos-user tree cloned read-only (it never
+# pushes; the host owns that repo), Claude Code wired by LifeOS's own installer and
+# Codex mounted by LIFEOS/CODEX/Mount.ts. Idempotent: on a devpod that has LifeOS it
+# only fast-forwards the USER tree and re-converges the Codex mount.
+# Needs FORGEJO_TOKEN (injected by dup). Never runs on the host.
+set -euo pipefail
+
+LIFEOS_VERSION="${LIFEOS_VERSION:-8.761.0}"
+USER_REPO="https://forgejo.raymondcollazo.com/ramon/lifeos-user.git"
+CORE_SERVICES="pulse,pulse-menubar,deriver,conduit,conduit.insight,modelsync"
+COMPONENTS="statusline,tooltips,spinnerverbs,agents,commands,workflows"
+
+[ -d /workspaces ] || { echo "info: not a devpod -> skipping LifeOS install" >&2; exit 0; }
+
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+mise_bin="$(command -v mise || echo "$HOME/.local/bin/mise")"
+command -v bun >/dev/null 2>&1 || "$mise_bin" install bun >/dev/null 2>&1 || true
+command -v bun >/dev/null 2>&1 || { echo "warn: bun missing -> skipping LifeOS install" >&2; exit 0; }
+
+config_root="$HOME/.claude"
+user_dir="${LIFEOS_CONFIG_DIR:-$HOME/.config/LIFEOS}/USER"
+
+if [ ! -d "$user_dir/.git" ]; then
+  [ -n "${FORGEJO_TOKEN:-}" ] || { echo "warn: FORGEJO_TOKEN unset -> skipping LifeOS install (start the devpod with dup)" >&2; exit 0; }
+  mkdir -p "$(dirname "$user_dir")"
+  timeout 120 git clone -q --depth 1 "$USER_REPO" "$user_dir"
+  git -C "$user_dir" remote set-url --push origin no-push-from-devpod
+else
+  timeout 60 git -C "$user_dir" pull -q --ff-only 2>/dev/null ||
+    echo "warn: lifeos-user did not fast-forward; the devpod keeps its copy" >&2
+fi
+
+if [ ! -f "$config_root/LIFEOS/VERSION" ]; then
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  curl -fsSL "https://github.com/danielmiessler/LifeOS/archive/refs/tags/v$LIFEOS_VERSION.tar.gz" -o "$tmp/lifeos.tgz"
+  tar xzf "$tmp/lifeos.tgz" -C "$tmp"
+  mkdir -p "$config_root/skills"
+  [ -d "$config_root/skills/LifeOS" ] || cp -R "$tmp/LifeOS-$LIFEOS_VERSION/LifeOS" "$config_root/skills/LifeOS"
+  bun "$config_root/skills/LifeOS/Tools/InstallAll.ts" --yes --config-root "$config_root" \
+    --components "$COMPONENTS" --decline-services "$CORE_SERVICES"
+  # As on the host, CLAUDE.md is the personal one from these dotfiles, not LifeOS's
+  # routing table; LifeOS's own context arrives through its hooks.
+  cp "$(chezmoi source-path)/dot_claude/CLAUDE.md" "$config_root/CLAUDE.md"
+fi
+
+# Codex reads one global AGENTS.md, which LifeOS renders, so the personal rules reach
+# Codex through a SessionStart hook that only speaks when the LifeOS bridge runs it.
+settings="$config_root/settings.json"
+rules_hook='[ "$LIFEOS_HARNESS" = codex ] && cat "$HOME/.config/agents/AGENTS.md" || true'
+if ! grep -qF 'LIFEOS_HARNESS" = codex' "$settings"; then
+  tmp_settings="$(mktemp)"
+  jq --arg cmd "$rules_hook" \
+    '.hooks.SessionStart[0].hooks |= (.[0:1] + [{type: "command", command: $cmd, timeout: 5}] + .[1:])' \
+    "$settings" >"$tmp_settings"
+  cat "$tmp_settings" >"$settings"
+  rm -f "$tmp_settings"
+fi
+
+# A chezmoi symlink at ~/.codex/AGENTS.md would make Mount.ts write the LifeOS render
+# through it into ~/.config/agents/AGENTS.md.
+[ -L "$HOME/.codex/AGENTS.md" ] && rm "$HOME/.codex/AGENTS.md"
+mkdir -p "$HOME/.codex"
+bun "$config_root/LIFEOS/CODEX/Mount.ts" --sync --quiet

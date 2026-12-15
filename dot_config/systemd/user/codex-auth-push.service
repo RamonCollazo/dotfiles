@@ -1,0 +1,6 @@
+[Unit]
+Description=Hand the host Codex login to running devpods
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/codex-auth-push

@@ -13,3 +13,8 @@ CONTEXT.md
 .claude/**
 .codex/AGENTS.md
 {{- end }}
+
+{{- if stat "/workspaces" }}
+.config/systemd/user/codex-auth-push.*
+.local/bin/codex-auth-push
+{{- end }}

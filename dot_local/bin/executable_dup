@@ -23,14 +23,17 @@ devpod up "$@" \
 # Dotfiles only install at container creation. Refresh files (not scripts) and the
 # agents vault on every start so existing devpods never drift. hindsight-setup is
 # re-run here because its run_after script is excluded with the other scripts, and
-# lifeos-devpod installs LifeOS on devpods that predate it.
+# lifeos-devpod installs LifeOS on devpods that predate it. codex-auth-push hands
+# over the host Codex login first.
 ws="$(basename "${1%/}" .git)"
+codex-auth-push "$ws" || true
 devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"; chezmoi update --exclude=scripts --force >/dev/null 2>&1; hindsight-setup --if-missing >/dev/null 2>&1; vault-sync; lifeos-devpod >/dev/null 2>&1 || echo "warn: lifeos-devpod failed" >&2' ||
   echo "warn: post-up refresh of $ws failed; run it again with: dup $1" >&2
 
 # herdr: start the devpod's headless server (saved machines never start one) and save
 # the devpod as a herdr machine on the host, so host agents can reach its panes with
 # `herdr --machine <ws> ...`.
+codex-auth-push "$ws" || true
 devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 command -v herdr >/dev/null || mise install >/dev/null 2>&1
 herdr status server --json 2>/dev/null | grep -q "\"running\":true" || setsid -f herdr server </dev/null >/dev/null 2>&1' ||

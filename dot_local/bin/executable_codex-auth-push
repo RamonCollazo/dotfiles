@@ -1,0 +1,34 @@
+#!/bin/bash
+# codex-auth-push [workspace...]
+# Hands the host's Codex ChatGPT login to devpods, so Codex there needs no login of its
+# own. With no arguments it covers every running devpod.
+# The refresh token stays on the host: OpenAI rotates it on use, so a second holder
+# would log the host out. Devpods get the access token (valid about 10 days) and cannot
+# refresh it; host Codex does, and this runs on every dup and daily to pass it on.
+set -euo pipefail
+
+auth="${CODEX_HOME:-$HOME/.codex}/auth.json"
+[ ! -d /workspaces ] || { echo "error: codex-auth-push runs on the host" >&2; exit 1; }
+[ -f "$auth" ] || { echo "warn: no host Codex login at $auth" >&2; exit 0; }
+jq -e '.auth_mode == "chatgpt" and (.tokens.access_token | length > 0)' "$auth" >/dev/null ||
+  { echo "warn: host Codex is not logged in with ChatGPT; nothing to push" >&2; exit 0; }
+
+workspaces=("$@")
+if [ ${#workspaces[@]} -eq 0 ]; then
+  while read -r ws; do
+    [ "$(devpod status "$ws" --output json </dev/null 2>/dev/null | jq -r .state)" = Running ] && workspaces+=("$ws")
+  done < <(devpod list --output json | jq -r '.[].id')
+fi
+
+rc=0
+for ws in "${workspaces[@]}"; do
+  if jq '.tokens.refresh_token = ""' "$auth" | devpod ssh "$ws" --command \
+    'umask 077; mkdir -p ~/.codex && cat >~/.codex/auth.json.new && mv ~/.codex/auth.json.new ~/.codex/auth.json' \
+    >/dev/null 2>&1; then
+    echo "codex login -> $ws"
+  else
+    echo "warn: could not push the Codex login to $ws" >&2
+    rc=1
+  fi
+done
+exit $rc

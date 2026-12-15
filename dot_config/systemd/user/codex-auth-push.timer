@@ -1,0 +1,10 @@
+[Unit]
+Description=Hand the host Codex login to running devpods daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

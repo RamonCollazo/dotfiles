@@ -16,24 +16,37 @@ else
   echo "warn: host gh is not logged in; the devpod gets no GH_TOKEN (run: gh auth login)" >&2
 fi
 unset gh_token
+up_rc=0
 devpod up "$@" \
   --dotfiles-script-env-file "$SECRETS" \
-  --workspace-env-file "$WS_ENV"
+  --workspace-env-file "$WS_ENV" || up_rc=$?
+
+# The workspace id is the source folder's name: take the first non-flag argument and
+# resolve a path such as "." to its folder.
+src=""
+for a in "$@"; do case "$a" in -*) ;; *) src="$a"; break ;; esac; done
+[ -n "$src" ] || src="$PWD"
+[ -e "$src" ] && src="$(realpath "$src")"
+ws="$(basename "${src%/}" .git | tr '[:upper:]' '[:lower:]')"
+
+# A failed `devpod up` can still leave the container running; refresh it anyway.
+if [ "$up_rc" -ne 0 ]; then
+  [ "$(devpod status "$ws" --output json </dev/null 2>/dev/null | jq -r .state)" = Running ] || exit "$up_rc"
+  echo "warn: devpod up exited $up_rc but $ws is running; refreshing it" >&2
+fi
 
 # Dotfiles only install at container creation. Refresh files (not scripts) and the
 # agents vault on every start so existing devpods never drift. hindsight-setup is
 # re-run here because its run_after script is excluded with the other scripts, and
 # lifeos-devpod installs LifeOS on devpods that predate it. codex-auth-push hands
 # over the host Codex login first.
-ws="$(basename "${1%/}" .git)"
-codex-auth-push "$ws" || true
+codex-auth-push "$ws" || echo "warn: Codex login not handed to $ws; run: codex-auth-push $ws" >&2
 devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"; chezmoi update --exclude=scripts --force >/dev/null 2>&1; hindsight-setup --if-missing >/dev/null 2>&1; vault-sync; lifeos-devpod >/dev/null 2>&1 || echo "warn: lifeos-devpod failed" >&2' ||
   echo "warn: post-up refresh of $ws failed; run it again with: dup $1" >&2
 
 # herdr: start the devpod's headless server (saved machines never start one) and save
 # the devpod as a herdr machine on the host, so host agents can reach its panes with
 # `herdr --machine <ws> ...`.
-codex-auth-push "$ws" || true
 devpod ssh "$ws" --command 'export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 command -v herdr >/dev/null || mise install >/dev/null 2>&1
 herdr status server --json 2>/dev/null | grep -q "\"running\":true" || setsid -f herdr server </dev/null >/dev/null 2>&1' ||

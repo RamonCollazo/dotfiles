@@ -23,7 +23,7 @@ fi
 rc=0
 for ws in "${workspaces[@]}"; do
   if jq '.tokens.refresh_token = ""' "$auth" | devpod ssh "$ws" --command \
-    'umask 077; mkdir -p ~/.codex && cat >~/.codex/auth.json.new && mv ~/.codex/auth.json.new ~/.codex/auth.json' \
+    'umask 077; mkdir -p ~/.codex && cat >~/.codex/auth.json.new && grep -q access_token ~/.codex/auth.json.new && mv ~/.codex/auth.json.new ~/.codex/auth.json' \
     >/dev/null 2>&1; then
     echo "codex login -> $ws"
   else

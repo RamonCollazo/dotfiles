@@ -5,6 +5,8 @@
 # The refresh token stays on the host: OpenAI rotates it on use, so a second holder
 # would log the host out. Devpods get the access token (valid about 10 days) and cannot
 # refresh it; host Codex does, and this runs on every dup and daily to pass it on.
+# The placeholder is not a token: an empty refresh token makes the interactive TUI
+# quit with "account changed during workspace routing discovery".
 set -euo pipefail
 
 auth="${CODEX_HOME:-$HOME/.codex}/auth.json"
@@ -22,7 +24,7 @@ fi
 
 rc=0
 for ws in "${workspaces[@]}"; do
-  if jq '.tokens.refresh_token = ""' "$auth" | devpod ssh "$ws" --command \
+  if jq '.tokens.refresh_token = "devpod-placeholder-no-refresh"' "$auth" | devpod ssh "$ws" --command \
     'umask 077; mkdir -p ~/.codex && cat >~/.codex/auth.json.new && grep -q access_token ~/.codex/auth.json.new && mv ~/.codex/auth.json.new ~/.codex/auth.json' \
     >/dev/null 2>&1; then
     echo "codex login -> $ws"

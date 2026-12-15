@@ -51,14 +51,16 @@ fi
 # Codex through a SessionStart hook that only speaks when the LifeOS bridge runs it.
 settings="$config_root/settings.json"
 rules_hook='[ "$LIFEOS_HARNESS" = codex ] && cat "$HOME/.config/agents/AGENTS.md" || true'
-if ! grep -qF 'LIFEOS_HARNESS" = codex' "$settings"; then
-  tmp_settings="$(mktemp)"
-  jq --arg cmd "$rules_hook" \
-    '.hooks.SessionStart[0].hooks |= (.[0:1] + [{type: "command", command: $cmd, timeout: 5}] + .[1:])' \
-    "$settings" >"$tmp_settings"
+tmp_settings="$(mktemp)"
+jq --arg cmd "$rules_hook" '
+  .hooks.SessionStart[0].hooks |= (
+    map(select(.command != $cmd)) as $rest
+    | $rest[0:1] + [{type: "command", command: $cmd, timeout: 5}] + $rest[1:]
+  )' "$settings" >"$tmp_settings"
+if [ "$(jq -c . "$tmp_settings")" != "$(jq -c . "$settings")" ]; then
   cat "$tmp_settings" >"$settings"
-  rm -f "$tmp_settings"
 fi
+rm -f "$tmp_settings"
 
 # A chezmoi symlink at ~/.codex/AGENTS.md would make Mount.ts write the LifeOS render
 # through it into ~/.config/agents/AGENTS.md.

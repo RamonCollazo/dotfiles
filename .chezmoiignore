@@ -17,4 +17,6 @@ CONTEXT.md
 {{- if stat "/workspaces" }}
 .config/systemd/user/codex-auth-push.*
 .local/bin/codex-auth-push
+.local/bin/hermes
+.local/bin/hermes-snapshot
 {{- end }}

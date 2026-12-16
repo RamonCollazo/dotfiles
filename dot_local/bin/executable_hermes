@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs the Hermes CLI inside the cluster agent (namespace hermes-ramon). The old local install is retired.
+set -eu
+export KUBECONFIG="${HERMES_KUBECONFIG:-$HOME/.kube/homelab-staging.yaml}"
+if [ -t 0 ] && [ -t 1 ]; then tty=-it; else tty=-i; fi
+exec mise x kubelogin kubectl -- kubectl -n hermes-ramon exec $tty hermes-ramon-0 -c hermes -- \
+  env TERM="${TERM:-xterm-256color}" /opt/hermes/.venv/bin/hermes "$@"

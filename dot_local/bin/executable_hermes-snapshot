@@ -1,0 +1,42 @@
+#!/bin/sh
+# Copies the cluster agent's read-only records into a local HERMES_HOME for the LifeOS Hermes tools.
+# The archive is fetched in pieces because long kubectl exec streams through Omni get cut off.
+set -eu
+export KUBECONFIG="${HERMES_KUBECONFIG:-$HOME/.kube/homelab-staging.yaml}"
+dest="${HERMES_SNAPSHOT:-$HOME/.local/state/hermes-cluster}"
+remote=/tmp/hermes-snapshot.tgz
+piece_mb=4
+
+k() { mise x kubelogin kubectl -- kubectl -n hermes-ramon exec hermes-ramon-0 -c hermes -- "$@"; }
+
+tmp="$dest.new"
+rm -rf "$tmp" "$tmp.tgz"
+mkdir -p "$tmp"
+trap 'rm -rf "$tmp" "$tmp.tgz"; k rm -f "$remote" >/dev/null 2>&1 || true' EXIT
+
+read -r size sum <<EOF2
+$(k sh -c 'cd "$HERMES_HOME" && tar cf - --ignore-failed-read state.db state.db-wal state.db-shm cron/executions.db cron/executions.db-wal cron/executions.db-shm cron/jobs.json logs/errors.log logs/errors.log.1 logs/agent.log logs/gateway.log gateway_state.json gateway-starts.log config.yaml SOUL.md 2>/dev/null | gzip -1 > '"$remote"' && echo "$(wc -c < '"$remote"') $(sha256sum '"$remote"' | cut -d" " -f1)"')
+EOF2
+
+pieces=$(( (size + piece_mb * 1048576 - 1) / (piece_mb * 1048576) ))
+i=0
+while [ "$i" -lt "$pieces" ]; do
+  tries=0
+  want=$(( size - i * piece_mb * 1048576 )); [ "$want" -le $(( piece_mb * 1048576 )) ] || want=$(( piece_mb * 1048576 ))
+  until k dd if="$remote" bs=1M skip=$(( i * piece_mb )) count="$piece_mb" status=none > "$tmp.piece" 2>/dev/null && [ "$(wc -c < "$tmp.piece")" -eq "$want" ]; do
+    tries=$(( tries + 1 ))
+    [ "$tries" -lt 3 ] || { echo "hermes-snapshot: piece $i failed 3 times" >&2; exit 1; }
+  done
+  cat "$tmp.piece" >> "$tmp.tgz"
+  i=$(( i + 1 ))
+done
+rm -f "$tmp.piece"
+
+echo "$sum  $tmp.tgz" | sha256sum -c --quiet - || { echo "hermes-snapshot: checksum mismatch" >&2; exit 1; }
+tar xzf "$tmp.tgz" -C "$tmp"
+rm -f "$tmp.tgz"
+date -Is > "$tmp/.snapshot-at"
+chmod -R go-rwx "$tmp"
+rm -rf "$dest"
+mv "$tmp" "$dest"
+echo "$dest"

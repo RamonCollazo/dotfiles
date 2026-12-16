@@ -55,9 +55,14 @@ Claude Code loads this through `~/.claude/CLAUDE.md`; Codex through `~/.codex/AG
 ## Hermes
 
 - Hermes (the companion agent) runs on the staging cluster (namespace `hermes-ramon`) and owns
-  nightly vault wiki upkeep; do not duplicate it. Reach it through Mattermost; `hermes` on the host
-  no longer reaches it. A one-off from the host: `kubectl exec -n hermes-ramon hermes-ramon-0 -c hermes
-  -- /opt/hermes/.venv/bin/hermes chat --oneshot -Q -q "<message>"`.
+  nightly vault wiki upkeep; do not duplicate it. There is no local Hermes install anymore.
+- On the host, `hermes` (`~/.local/bin/hermes`) runs the cluster agent's CLI through `kubectl exec`:
+  `hermes -z "<task>"` hands it one task and prints its reply, `hermes status` is its health.
+  In a devpod: `kubectl exec -n hermes-ramon hermes-ramon-0 -c hermes -- /opt/hermes/.venv/bin/hermes -z "<task>"`.
+- The LifeOS Hermes tools read a local `HERMES_HOME`: run `hermes-snapshot` (copies the cluster
+  agent's records to `~/.local/state/hermes-cluster`, about a minute), then
+  `HERMES_HOME=~/.local/state/hermes-cluster bun ~/.claude/LIFEOS/HERMES/Observe.ts status|failures|sessions|trace`.
+  Their "down" and supervisor lines describe this machine, not the cluster; use `hermes status`.
 - The `lifeos-user` backup is the host systemd timer `lifeos-user-backup.timer`; failures post to
   Mattermost.
 - Writes to its protected files (e.g. `AGENTS.md`) wait for Ramon's approval; do not wait on them,

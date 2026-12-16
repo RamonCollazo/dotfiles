@@ -26,21 +26,3 @@ herdr = "latest"
 # kiro-cli installed via curl in setup until the mise registry entry is fixed
 # (aqua:kiro.dev/kiro-cli currently lacks repo_owner/repo_name and fails to resolve)
 # "kiro-cli" = "latest"
-
-[tasks.hermes]
-description = "Run the source-installed Hermes (arguments are forwarded)"
-run = 'exec "$HOME/.local/share/hermes-agent/.hermes/bin/hermes"'
-raw = true
-
-[tasks."hermes:bootstrap"]
-description = "Prepare the pinned Hermes source runtime through Hermes PM"
-dir = "{{ "{{" }}env.HOME}}/.local/share/hermes-agent"
-run = 'python3 "$HOME/.local/share/hermes-mise/bootstrap.py"'
-
-[tasks."hermes:check"]
-description = "Check the Hermes source version and memory-provider readiness"
-run = [
-  '"$HOME/.local/share/hermes-agent/.hermes/bin/hermes" --version',
-  '"$HOME/.local/share/hermes-agent/.hermes/bin/hermes" memory status',
-]
-
